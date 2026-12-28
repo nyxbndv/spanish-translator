@@ -8,5 +8,5 @@ services:
       - "8500:3000"
     environment:
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
-      - CLAUDE_MODEL=claude-sonnet-4-6
-      - MAX_TOKENS=2000
+      - CLAUDE_MODEL=claude-sonnet-5-6
+      - MAX_TOKENS=8000

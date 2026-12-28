@@ -4,6 +4,14 @@ on:
   push:
     branches:
       - main
+  schedule:
+    # Monthly rebuild (1st, 09:17 UTC) to pick up Node base image and in-range npm updates
+    - cron: "17 9 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
 
 jobs:
   build-and-push:
@@ -25,4 +33,12 @@ jobs:
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/spanish-translator:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/spanish-translator:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/spanish-translator:${{ github.event_name == 'push' && github.sha || format('{0}-{1}', github.sha, github.run_number) }}
+
+      # GitHub disables scheduled workflows in public repos after 60 days without
+      # repo activity; re-enabling through the API is meant to reset that timer.
+      - name: Keep schedule enabled
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/docker-publish.yml/enable"
