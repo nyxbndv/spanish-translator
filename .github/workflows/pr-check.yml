@@ -1,0 +1,35 @@
+name: PR Build Check
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build image (not published)
+        run: docker build --pull -t translator-check .
+
+      - name: Start container and check it responds
+        run: |
+          docker run -d --name check -p 3000:3000 translator-check
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:3000/api/health; then
+              echo
+              curl -fsS http://localhost:3000/ | grep -q 'id="root"'
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Container did not become healthy"
+          docker logs check
+          exit 1
